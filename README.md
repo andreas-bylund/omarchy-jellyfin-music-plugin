@@ -133,6 +133,11 @@ a search box; then your playlists, favourites, artists, albums, a shuffle, and
 the current queue. Both bars are draggable — the seek bar really does seek,
 which is why it is a slider and not the plain progress line it started as.
 
+Cover art comes from the album when it has a cover, then from art embedded in
+the track itself, then from the artist's photo. So a loose
+`Artist - Title.mp3` with no album tag still gets a picture instead of the
+placeholder note.
+
 Opening **Queue** lists what is loaded, with the current track marked; click any
 row to jump to it.
 
