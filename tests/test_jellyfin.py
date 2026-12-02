@@ -256,6 +256,28 @@ class TrackFromItemTest(unittest.TestCase):
         track = jf.track_from_item({"Id": "track1", "Name": "x"})
         self.assertEqual(track["artId"], "track1")
 
+    def test_art_prefers_an_album_cover_that_exists(self):
+        item = {"Id": "track1", "AlbumId": "album9", "AlbumPrimaryImageTag": "t",
+                "ImageTags": {"Primary": "own"}, "ArtistItems": [{"Id": "artist1"}]}
+        self.assertEqual(jf.track_from_item(item)["artId"], "album9")
+
+    def test_art_skips_an_album_without_a_cover(self):
+        item = {"Id": "track1", "AlbumId": "album9", "ImageTags": {"Primary": "own"}}
+        self.assertEqual(jf.track_from_item(item)["artId"], "track1")
+
+    def test_art_falls_back_to_the_artist_for_a_loose_file(self):
+        # A bare "Artist - Title.mp3" with no album tag and no embedded art.
+        item = {"Id": "track1", "ImageTags": {}, "ArtistItems": [{"Name": "Prince", "Id": "artist1"}]}
+        self.assertEqual(jf.track_from_item(item)["artId"], "artist1")
+
+    def test_art_uses_the_album_artist_when_no_track_artist(self):
+        item = {"Id": "track1", "ImageTags": {}, "AlbumArtists": [{"Id": "artist2"}]}
+        self.assertEqual(jf.track_from_item(item)["artId"], "artist2")
+
+    def test_art_with_nothing_to_borrow_keeps_the_old_answer(self):
+        item = {"Id": "track1", "AlbumId": "album9", "ImageTags": {}}
+        self.assertEqual(jf.track_from_item(item)["artId"], "album9")
+
 
 class SearchEntryTest(unittest.TestCase):
     def test_artist(self):

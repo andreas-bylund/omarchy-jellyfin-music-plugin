@@ -288,6 +288,28 @@ def stream_url(config, item_id):
     )
 
 
+def art_id_for(item):
+    """Which item to borrow cover art from.
+
+    The album's cover when it has one, then the track's own embedded art, then
+    the artist's photo -- so loose files with no album tags still get a picture.
+    When Jellyfin did not report image tags at all, keep the old behaviour of
+    trusting the album, then the track.
+    """
+    album_id = item.get("AlbumId")
+    track_id = item.get("Id", "")
+    if "ImageTags" not in item and "AlbumPrimaryImageTag" not in item:
+        return album_id or track_id
+    if album_id and item.get("AlbumPrimaryImageTag"):
+        return album_id
+    if (item.get("ImageTags") or {}).get("Primary"):
+        return track_id
+    for artist in (item.get("ArtistItems") or []) + (item.get("AlbumArtists") or []):
+        if artist.get("Id"):
+            return artist["Id"]
+    return album_id or track_id
+
+
 def track_from_item(item):
     """Flatten a Jellyfin item into what the queue and the bar widget need."""
     artists = item.get("Artists") or []
@@ -299,9 +321,7 @@ def track_from_item(item):
         "title": item.get("Name", "Unknown"),
         "artist": artist,
         "album": item.get("Album", ""),
-        # Cover art hangs off the album, falling back to the track for singles
-        # and anything filed without one.
-        "artId": item.get("AlbumId") or item.get("Id", ""),
+        "artId": art_id_for(item),
         # Jellyfin counts in 100ns ticks; everything downstream wants seconds.
         "duration": int(ticks / 10_000_000) if ticks else 0,
         "favorite": bool(user_data.get("IsFavorite", False)),
